@@ -23,9 +23,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
-      - name: Build debug
+      - name: Build debug (ulangi otomatis jika server Maven membatasi, kode 429)
         working-directory: ${{ env.ROOT }}
-        run: gradle assembleDebug
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug 2>&1 | tee build.log
+            if [ "${PIPESTATUS[0]}" -eq 0 ]; then exit 0; fi
+            if ! grep -q "429" build.log; then exit 1; fi
+            echo "Maven membatasi permintaan. Tunggu 90 detik lalu coba lagi ($i/3)..."
+            sleep 90
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Vinz-APK
