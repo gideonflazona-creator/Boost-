@@ -1,0 +1,32 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ZIP proyek terbaru
+        run: |
+          ZIP=$(ls *.zip | sort -V | tail -n 1)
+          echo "Memakai: $ZIP"
+          mkdir proj
+          unzip -q "$ZIP" -d proj
+          SETTINGS=$(find proj -maxdepth 3 -name settings.gradle.kts | head -n 1)
+          echo "ROOT=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+      - name: Build debug
+        working-directory: ${{ env.ROOT }}
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vinz-APK
+          path: ${{ env.ROOT }}/app/build/outputs/apk/**/*.apk
